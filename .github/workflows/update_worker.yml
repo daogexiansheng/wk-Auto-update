@@ -1,5 +1,9 @@
 name: Auto Update _worker.js
 
+permissions:
+  contents: write
+  issues: write
+
 on:
   schedule:
     - cron: '0 0 * * *'    # 每天00:00 UTC运行
@@ -144,6 +148,14 @@ jobs:
           git commit -m "Update _worker.js to version ${{ env.latest_tag }}"
           # 推送更改到远程仓库
           git push
+
+      - name: 部署到 Cloudflare Workers
+        if: env.need_update == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CF_API_TOKEN }}
+          accountId: ${{ secrets.CF_ACCOUNT_ID }}
+          command: deploy
 
       - name: 提交 update_type.txt (如果自动创建) # 提交 update_type.txt (如果文件是自动创建的)
         # 仅当 update_type.txt 文件是在当前工作流运行中自动创建时才执行此步骤
